@@ -11,6 +11,8 @@ import Combine
 struct HabitsConfirmView: View {
     // HabitDataStore를 통한 데이터 접근
     @ObservedObject var habitDataStore: HabitDataStore
+    @Binding var isPresented: Bool // fullScreenCover 표시 여부
+    var onDismiss: (() -> Void)? = nil // MainHeaderView로 이동하기 위한 콜백
     @Environment(\.dismiss) var dismiss
     
     @State private var habitName: String = ""
@@ -22,6 +24,7 @@ struct HabitsConfirmView: View {
     @State private var isLoading: Bool = false
     @State private var showAlert: Bool = false
     @State private var alertMessage: String = ""
+    @State private var shouldDismissOnSuccess: Bool = false // 성공 시 MainHeaderView로 이동
     @State private var cancellables = Set<AnyCancellable>()
     
     // API 서비스
@@ -32,8 +35,10 @@ struct HabitsConfirmView: View {
     var action: () -> Void = {}
     
     // 초기화
-    init(habitDataStore: HabitDataStore) {
+    init(habitDataStore: HabitDataStore, isPresented: Binding<Bool>, onDismiss: (() -> Void)? = nil) {
         self.habitDataStore = habitDataStore
+        self._isPresented = isPresented
+        self.onDismiss = onDismiss
         
         _habitName = State(initialValue: habitDataStore.habitData?.name ?? "")
         _selectedDays = State(initialValue: Set(habitDataStore.habitData?.dayOfWeek.map { $0 } ?? []))
@@ -73,7 +78,16 @@ struct HabitsConfirmView: View {
         }
         .onAppear { setupHabitData() }
         .alert("알림", isPresented: $showAlert) {
-            Button("확인") {}
+            Button("확인") {
+                // 성공 시 MainHeaderView로 이동
+                if shouldDismissOnSuccess {
+                    isPresented = false // HabitsConfirmView 닫기
+                    // AddingHabitsMainView도 닫기
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.2) {
+                        onDismiss?()
+                    }
+                }
+            }
         } message: { Text(alertMessage) }
     }
     
@@ -356,12 +370,15 @@ struct HabitsConfirmView: View {
                 },
                 receiveValue: { response in
                     if response.status == 200 {
+                        shouldDismissOnSuccess = true // 성공 시 MainHeaderView로 이동
                         showAlert(message: response.message ?? "습관이 성공적으로 추가되었습니다!")
                         // 성공 시 필요한 후속 작업 (예: 화면 닫기, 데이터 새로고침 등)
                         action()
                     } else if response.status == 403 {
+                        shouldDismissOnSuccess = false
                         showAlert(message: "인증이 만료되었습니다. 다시 로그인해주세요.")
                     } else {
+                        shouldDismissOnSuccess = false
                         showAlert(message: response.message ?? response.error ?? "습관 추가에 실패했습니다.")
                     }
                 }
@@ -465,5 +482,5 @@ struct HabitsConfirmView: View {
 }
 
 #Preview {
-    HabitsConfirmView(habitDataStore: HabitDataStore())
+    HabitsConfirmView(habitDataStore: HabitDataStore(), isPresented: .constant(true), onDismiss: nil)
 }
