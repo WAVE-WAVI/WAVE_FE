@@ -97,7 +97,14 @@ struct AddingHabitsMainView: View {
             loadingView
         }
         .fullScreenCover(isPresented: $showHabitsConfirm) {
-            HabitsConfirmView(habitDataStore: habitDataStore)
+            HabitsConfirmView(
+                habitDataStore: habitDataStore,
+                isPresented: $showHabitsConfirm,
+                onDismiss: {
+                    // MainHeaderView로 이동하기 위해 AddingHabitsMainView도 닫기
+                    dismiss()
+                }
+            )
         }
     }
     
@@ -155,24 +162,24 @@ struct AddingHabitsMainView: View {
         ScrollView(.horizontal, showsIndicators: false) {
             HStack(spacing: 8) {
                 ForEach(Array(guideCards.enumerated()), id: \.offset) { index, card in
-                    VStack(alignment: .leading, spacing: 4) {
+            VStack(alignment: .leading, spacing: 4) {
                         // 왼쪽 텍스트 (검정색, 위에)
                         Text(card.0)
-                            .typography(Typography.Body2)
-                            .foregroundColor(.baseBlack)
-                        
+                    .typography(Typography.Body2)
+                    .foregroundColor(.baseBlack)
+                
                         // 오른쪽 텍스트 (회색, 아래에)
                         Text(card.1)
-                            .typography(Typography.Chip)
-                            .foregroundColor(.gray)
-                    }
-                    .padding(.horizontal, 16)
-                    .padding(.vertical, 12)
-                    .background(
-                        RoundedRectangle(cornerRadius: 16)
-                            .fill(Color.white)
-                            .shadow(color: .black.opacity(0.1), radius: 4, x: 0, y: 2)
-                    )
+                    .typography(Typography.Chip)
+                    .foregroundColor(.gray)
+            }
+            .padding(.horizontal, 16)
+            .padding(.vertical, 12)
+            .background(
+                RoundedRectangle(cornerRadius: 16)
+                    .fill(Color.white)
+                    .shadow(color: .black.opacity(0.1), radius: 4, x: 0, y: 2)
+            )
                     .onTapGesture {
                         // 카드 클릭 시 회색 텍스트를 채팅창에 입력
                         habitText = card.1
